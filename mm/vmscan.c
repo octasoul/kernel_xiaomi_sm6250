@@ -3824,8 +3824,13 @@ static bool age_lruvec(struct lruvec *lruvec, struct scan_control *sc,
 	if (!mem_cgroup_online(memcg))
 		nr_to_scan++;
 
-	if (nr_to_scan && need_aging && (!mem_cgroup_low(NULL, memcg) || sc->memcg_low_reclaim))
-		try_to_inc_max_seq(lruvec, max_seq, sc, swappiness, false);
+	if (nr_to_scan && need_aging) {
+		enum mem_cgroup_protection prot = mem_cgroup_protected(NULL, memcg);
+
+		if (prot == MEMCG_PROT_NONE ||
+		    (prot == MEMCG_PROT_LOW && sc->memcg_low_reclaim))
+			try_to_inc_max_seq(lruvec, max_seq, sc, swappiness, false);
+	}
 
 	return true;
 }
